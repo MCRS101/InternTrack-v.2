@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { entryController } from '../controllers/entry.controller.js';
+import { authenticate } from '../middleware/authenticate.js';
+import { requireAdmin } from '../middleware/require-admin.js';
+export const entryRouter = Router();
+entryRouter.use(authenticate);
+entryRouter.get('/export', entryController.exportForUser);
+entryRouter.get('/', entryController.list);
+entryRouter.post('/clock-in', entryController.clockIn);
+entryRouter.post('/clock-out', entryController.clockOut);
+entryRouter.post('/pause', entryController.pause);
+entryRouter.post('/resume', entryController.resume);
+entryRouter.post('/:id/approve', requireAdmin, entryController.approve);
+entryRouter.post('/:id/reject', requireAdmin, entryController.reject);

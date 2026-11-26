@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import { userController } from '../controllers/user.controller.js';
+import { authenticate } from '../middleware/authenticate.js';
+import { requireAdmin } from '../middleware/require-admin.js';
+export const userRouter = Router();
+userRouter.use(authenticate);
+userRouter.patch('/me/profile', userController.updateProfile);
+userRouter.get('/export-options', requireAdmin, userController.listForExport);
+userRouter.use(requireAdmin);
+userRouter.get('/', userController.list);
+userRouter.get('/:id', userController.get);
+userRouter.post('/', userController.create);
+userRouter.patch('/:id', userController.update);
+userRouter.delete('/:id', userController.delete);
+userRouter.put('/:id/password', userController.setPassword);

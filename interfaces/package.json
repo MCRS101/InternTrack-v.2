@@ -1,0 +1,28 @@
+{
+  "name": "internship-hours-system",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "server": "node --env-file-if-exists=.env backend/server.js",
+    "server:watch": "node --env-file-if-exists=.env --watch backend/server.js",
+    "build": "vite build",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
+    "start": "node --env-file-if-exists=.env backend/server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "better-sqlite3": "^12.2.0",
+    "express": "^5.1.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "prettier": "^3.10.1",
+    "vite": "^6.0.7"
+  }
+}
