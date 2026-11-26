@@ -8,8 +8,8 @@
     "server": "node --env-file-if-exists=.env backend/server.js",
     "server:watch": "node --env-file-if-exists=.env --watch backend/server.js",
     "build": "vite build",
-    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
-    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
+    "format": "prettier --write \"interfaces/src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
+    "format:check": "prettier --check \"interfaces/src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
     "start": "node --env-file-if-exists=.env backend/server.js"
   },
   "dependencies": {

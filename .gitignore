@@ -1,5 +1,6 @@
 node_modules/
 dist/
+interfaces/dist/
 backend/data/
 .env
 backend/data/*.sqlite-shm
