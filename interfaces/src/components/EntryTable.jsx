@@ -115,7 +115,7 @@ export function EntryTable({
                             title="ไม่อนุมัติ"
                             onClick={() => onReject(entry)}
                           >
-                            <X size={16} />
+                            <X size={16} /> ไม่อนุมัติ
                           </button>
                         </div>
                       ) : (

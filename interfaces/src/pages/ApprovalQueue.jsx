@@ -77,7 +77,12 @@ export default function ApprovalQueue({ token, onNotice }) {
         entries={entries}
         admin
         onApprove={(entry) => decide(entry, 'approve')}
-        onReject={(entry) => decide(entry, 'reject')}
+        onReject={(entry) => {
+          const confirmed = window.confirm(
+            `ยืนยันไม่อนุมัติรายการลงเวลาของ ${entry.user_name} วันที่ ${entry.work_date} หรือไม่?`,
+          );
+          if (confirmed) decide(entry, 'reject');
+        }}
         editedTimes={editedTimes}
         onTimeChange={(entry, field, value) =>
           setEditedTimes((current) => ({

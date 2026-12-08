@@ -4,7 +4,7 @@ export default function MetricCard({ title, value, suffix, icon, accent, meta, s
     <article className="metric-card">
       <div className={`metric-icon icon-${accent}`}>{icon}</div>
       <span className="metric-more">
-        <MoreHorizontal size={18} />
+        
       </span>
       <div
         className={`metric-value ${compact ? 'metric-compact' : ''} ${status ? 'metric-status' : ''}`}

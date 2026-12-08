@@ -12,7 +12,7 @@ import {
   UserDetailModal,
 } from './components/AccountModals.jsx';
 import { AppShell, LoadingScreen, Toast } from './components/AppShell.jsx';
-import { MetricGrid, OverviewPanels, RecordsPanel } from './components/DashboardSections.jsx';
+import { InternHoursSummary, MetricGrid, OverviewPanels, RecordsPanel } from './components/DashboardSections.jsx';
 import UserManagement from './pages/UserManagement.jsx';
 import ApprovalQueue from './pages/ApprovalQueue.jsx';
 import AttendanceSettings from './pages/AttendanceSettings.jsx';
@@ -219,6 +219,9 @@ function App() {
         {['overview', 'attendance', 'reports'].includes(page) && (
           <>
             <MetricGrid isAdmin={isAdmin} metrics={metrics} user={user} todayEntry={todayEntry} />
+            {page === 'overview' && isAdmin && (
+              <InternHoursSummary summaries={metrics?.hourSummary || []} />
+            )}
             {page === 'overview' && (
               <OverviewPanels
                 isAdmin={isAdmin}
@@ -247,7 +250,7 @@ function App() {
                   }
                 }}
                 plans={plans}
-                onAdminSelectDate={isAdmin ? setSelectedPlanDay : undefined}
+                onPlanDaySelect={setSelectedPlanDay}
                 onPlanAdd={(date = todayKey) => {
                   setSelectedPlan(null);
                   setPlanDate(date);
@@ -396,8 +399,28 @@ function App() {
           }}
         />
       )}
-      {isAdmin && selectedPlanDay && (
-        <PlanDayModal date={selectedPlanDay} plans={plans} onClose={() => setSelectedPlanDay('')} />
+      {selectedPlanDay && modal !== 'plan' && (
+        <PlanDayModal
+          date={selectedPlanDay}
+          plans={plans}
+          isAdmin={isAdmin}
+          token={token}
+          onAdd={() => {
+            setSelectedPlan(null);
+            setPlanDate(selectedPlanDay);
+            setModal('plan');
+          }}
+          onEdit={(plan) => {
+            setSelectedPlan(plan);
+            setPlanDate(plan.start_date);
+            setModal('plan');
+          }}
+          onDeleted={async () => {
+            await reload();
+            setToast('ลบแผนงานเรียบร้อยแล้ว');
+          }}
+          onClose={() => setSelectedPlanDay('')}
+        />
       )}
       {(modal === 'clock-in' || modal === 'clock-out') && (
         <ClockModal

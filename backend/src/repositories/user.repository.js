@@ -27,6 +27,18 @@ export const userRepository = {
     return db.prepare("SELECT COUNT(*) AS count FROM users WHERE role='user' AND active=1").get()
       .count;
   },
+  hourSummaryRows() {
+    return db
+      .prepare(
+        `SELECT u.id AS user_id,u.name,u.username,u.active,u.academic_year,
+          e.work_date,e.clock_in,e.clock_out,e.paused_seconds,e.approval_status
+        FROM users u
+        LEFT JOIN time_entries e ON e.user_id=u.id
+        WHERE u.role='user'
+        ORDER BY u.name,e.work_date,e.id`,
+      )
+      .all();
+  },
   countActiveAdmins() {
     return db.prepare("SELECT COUNT(*) AS count FROM users WHERE role='admin' AND active=1").get()
       .count;

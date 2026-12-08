@@ -1,10 +1,27 @@
-import { CalendarDays, Clock3, FileText } from 'lucide-react';
+import { CalendarDays, Clock3, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import Modal from './Modal.jsx';
 import { formatThaiDate } from '../lib/formatters.js';
+import { api } from '../lib/api.js';
+import { useState } from 'react';
 
-export default function PlanDayModal({ date, plans, onClose }) {
+export default function PlanDayModal({ date, plans, isAdmin, token, onAdd, onEdit, onDeleted, onClose }) {
+  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState('');
   const selectedDate = new Date(`${date}T12:00:00`);
   const dayPlans = plans.filter((plan) => plan.start_date <= date && plan.end_date >= date);
+  const removePlan = async (plan) => {
+    if (!window.confirm(`ลบแผนงาน “${plan.title}” ของวันที่เลือกใช่หรือไม่?`)) return;
+    setBusyId(plan.id);
+    setError('');
+    try {
+      await api(`/plans/${plan.id}`, { token, method: 'DELETE' });
+      await onDeleted();
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
   return (
     <Modal
       title="แผนงานผู้ฝึกงาน"
@@ -18,6 +35,12 @@ export default function PlanDayModal({ date, plans, onClose }) {
       wide
     >
       <div className="plan-day-list">
+        {!isAdmin && (
+          <button className="button button-primary plan-day-add" onClick={onAdd}>
+            <Plus size={15} /> เพิ่มแผนงานวันนี้
+          </button>
+        )}
+        {error && <div className="alert-error">{error}</div>}
         {dayPlans.length ? (
           dayPlans.map((plan) => (
             <article className="plan-day-item" key={plan.id}>
@@ -41,6 +64,20 @@ export default function PlanDayModal({ date, plans, onClose }) {
                   </p>
                 )}
               </div>
+              {!isAdmin && (
+                <div className="plan-day-actions">
+                  <button className="button button-quiet" onClick={() => onEdit(plan)}>
+                    <Pencil size={14} /> แก้ไข
+                  </button>
+                  <button
+                    className="button button-delete-plan"
+                    onClick={() => removePlan(plan)}
+                    disabled={busyId === plan.id}
+                  >
+                    <Trash2 size={14} /> {busyId === plan.id ? 'กำลังลบ…' : 'ลบ'}
+                  </button>
+                </div>
+              )}
             </article>
           ))
         ) : (

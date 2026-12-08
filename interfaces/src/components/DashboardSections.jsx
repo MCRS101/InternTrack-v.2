@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Activity,
   ArrowDownToLine,
@@ -13,6 +14,7 @@ import {
   ShieldCheck,
   UsersRound,
 } from 'lucide-react';
+import Modal from './Modal.jsx';
 import { monthKey, timeLabel } from '../lib/formatters.js';
 import MetricCard from './MetricCard.jsx';
 import Calendar from './Calendar.jsx';
@@ -113,6 +115,67 @@ export function MetricGrid({ isAdmin, metrics, user, todayEntry }) {
   );
 }
 
+export function InternHoursSummary({ summaries = [] }) {
+  const [year, setYear] = useState('all');
+  const [showAll, setShowAll] = useState(false);
+  const years = [...new Set(summaries.map((person) => person.academicYear).filter(Boolean))].sort(
+    (a, b) => b.localeCompare(a, 'th', { numeric: true }),
+  );
+  const filtered = year === 'all' ? summaries : summaries.filter((person) => person.academicYear === year);
+  const renderRows = (people) => people.length ? people.map((person) => (
+    <tr key={person.id}>
+      <td>
+        <span className="intern-hours-name">{person.name}</span>
+        <small className="intern-hours-username">{person.username}</small>
+      </td>
+      <td><strong className="intern-hours-total">{person.approvedHours.toFixed(1)} ชม.</strong></td>
+      <td>{person.pendingCount} รายการ</td>
+    </tr>
+  )) : <tr><td colSpan="3" className="intern-hours-empty">ไม่พบผู้ฝึกงานในปีที่เลือก</td></tr>;
+  return (
+    <section className="panel intern-hours-summary">
+      <div className="panel-heading">
+        <div>
+          <h2>ชั่วโมงสะสมรายผู้ฝึกงาน</h2>
+          <span>รวมเฉพาะรายการที่อนุมัติแล้ว · {filtered.length} คน</span>
+        </div>
+        <label className="intern-hours-year">
+          <span>ปี</span>
+          <select value={year} onChange={(event) => setYear(event.target.value)} aria-label="เลือกปีผู้ฝึกงาน">
+            <option value="all">ทุกปี</option>
+            {years.map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead>
+            <tr><th>ผู้ฝึกงาน</th><th>ชั่วโมงสะสม</th><th>รายการรอตรวจสอบ</th></tr>
+          </thead>
+          <tbody>{renderRows(filtered.slice(0, 4))}</tbody>
+        </table>
+      </div>
+      {filtered.length > 4 && (
+        <div className="intern-hours-more-wrap">
+          <button className="button button-quiet intern-hours-more" onClick={() => setShowAll(true)}>
+            แสดงเพิ่มเติม ({filtered.length - 4})
+          </button>
+        </div>
+      )}
+      {showAll && (
+        <Modal title="ชั่วโมงสะสมรายผู้ฝึกงาน" description={year === 'all' ? 'ทุกปี' : `ปี ${year}`} onClose={() => setShowAll(false)} wide>
+          <div className="table-scroll intern-hours-popup-table">
+            <table className="data-table">
+              <thead><tr><th>ผู้ฝึกงาน</th><th>ชั่วโมงสะสม</th><th>รายการรอตรวจสอบ</th></tr></thead>
+              <tbody>{renderRows(filtered)}</tbody>
+            </table>
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
 export function OverviewPanels({
   isAdmin,
   month,
@@ -130,7 +193,7 @@ export function OverviewPanels({
   plans = [],
   onPlanAdd,
   onPlanEdit,
-  onAdminSelectDate,
+  onPlanDaySelect,
 }) {
   const title = new Intl.DateTimeFormat('th-TH', { month: 'long', year: 'numeric' }).format(month);
   const move = (amount) => setMonth(new Date(month.getFullYear(), month.getMonth() + amount, 1));
@@ -141,7 +204,7 @@ export function OverviewPanels({
           <div>
             <h2>{isAdmin ? 'ปฏิทินงานผู้ฝึกงาน' : 'ปฏิทินงาน'}</h2>
             <span>
-              {isAdmin ? 'คลิกวันที่เพื่อดูแผนงานของผู้ฝึกงาน' : 'คลิกวันที่เพื่อเพิ่มงาน คลิกแถบงานเพื่อแก้ไข'}
+              {isAdmin ? 'คลิกวันที่เพื่อดูแผนงานของผู้ฝึกงาน' : 'คลิกวันที่หรือแถบแผนงานเพื่อดูรายการ เพิ่ม หรือแก้ไข'}
             </span>
           </div>
           <div className="calendar-switch">
@@ -167,9 +230,9 @@ export function OverviewPanels({
           todayKey={todayKey}
           plans={plans}
           showPlans={isAdmin}
-          onSelectDate={isAdmin ? onAdminSelectDate : onPlanAdd}
-          onSelectPlan={isAdmin ? undefined : onPlanEdit}
-          dateSelectLabel={isAdmin ? 'ดูแผนงานของวันนี้' : undefined}
+          onSelectDate={onPlanDaySelect}
+          onSelectPlan={(plan) => onPlanDaySelect?.(plan.start_date)}
+          dateSelectLabel="ดูรายการแผนงานของวันนี้"
         />
       </section>
       <section className="panel attendance-panel">
