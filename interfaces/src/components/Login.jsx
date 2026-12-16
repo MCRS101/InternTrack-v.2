@@ -13,17 +13,28 @@ import {
 } from 'lucide-react';
 import Brand from './Brand.jsx';
 
-export default function Login({ onLogin }) {
-  const [form, setForm] = useState({ username: '', password: '' });
+export default function Login({ onLogin, onRegister }) {
+  const [form, setForm] = useState({ name: '', username: '', password: '', confirmPassword: '', department: '', academic_year: '' });
+  const [isRegistering, setIsRegistering] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async (event) => {
     event.preventDefault();
     setBusy(true);
     setError('');
+    setSuccess('');
     try {
-      await onLogin(form);
+      if (isRegistering) {
+        if (form.password !== form.confirmPassword) throw new Error('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน');
+        const result = await onRegister(form);
+        setSuccess(result.message || 'ส่งคำขอสมัครแล้ว กรุณารอผู้ดูแลระบบอนุมัติ');
+        setIsRegistering(false);
+        setForm({ name: '', username: '', password: '', confirmPassword: '', department: '', academic_year: '' });
+      } else {
+        await onLogin(form);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -113,35 +124,46 @@ export default function Login({ onLogin }) {
         <div className="login-wrap">
           <div className="login-heading">
             <div className="login-symbol">
-              <LockKeyhole size={20} />
+              {isRegistering ? <UsersRound size={20} /> : <LockKeyhole size={20} />}
             </div>
-            <div className="login-welcome">ยินดีต้อนรับกลับมา</div>
-            <h2>เข้าสู่ระบบ</h2>
-            <p>กรอกข้อมูลบัญชีของคุณเพื่อเข้าสู่ระบบ</p>
+            <div className="login-welcome">{isRegistering ? 'เริ่มต้นใช้งาน InternTrack' : 'ยินดีต้อนรับกลับมา'}</div>
+            <h2>{isRegistering ? 'สมัครผู้ฝึกงาน' : 'เข้าสู่ระบบ'}</h2>
+            <p>{isRegistering ? 'ส่งข้อมูลให้ผู้ดูแลตรวจสอบก่อนเปิดใช้งานบัญชี' : 'กรอกข้อมูลบัญชีของคุณเพื่อเข้าสู่ระบบ'}</p>
           </div>
+          
           <form className="login-form" onSubmit={submit}>
-            <label htmlFor="username">ชื่อผู้ใช้</label>
+            {isRegistering && <>
+              <label htmlFor="register-name">ชื่อ-นามสกุล</label>
+              <div className="input-wrap"><UsersRound size={18} /><input id="register-name" autoComplete="name" placeholder="กรอกชื่อ-นามสกุล" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+            </>}
+            <label htmlFor="username">username</label>
             <div className="input-wrap">
               <UsersRound size={18} />
               <input
                 id="username"
                 autoComplete="username"
-                placeholder="กรอกชื่อผู้ใช้"
+                placeholder="กรอก username"
                 value={form.username}
                 onChange={(e) => setForm({ ...form, username: e.target.value })}
                 required
               />
             </div>
+            {isRegistering && <>
+              <label htmlFor="register-department">แผนก / สถานที่ฝึกงาน</label>
+              <div className="input-wrap"><UsersRound size={18} /><input id="register-department" placeholder="กรอกแผนก (ถ้ามี)" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></div>
+              <label htmlFor="register-year">ปีการศึกษา</label>
+              <div className="input-wrap"><Activity size={18} /><input id="register-year" placeholder="เช่น 2569" value={form.academic_year} onChange={(e) => setForm({ ...form, academic_year: e.target.value })} /></div>
+            </>}
             <div className="password-label">
               <label htmlFor="password">รหัสผ่าน</label>
-              <span>ติดต่อผู้ดูแลระบบหากลืมรหัสผ่าน</span>
+              <span>{isRegistering ? 'อย่างน้อย 8 ตัวอักษร' : 'ติดต่อผู้ดูแลระบบหากลืมรหัสผ่าน'}</span>
             </div>
             <div className="input-wrap">
               <LockKeyhole size={18} />
               <input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
+                autoComplete={isRegistering ? 'new-password' : 'current-password'}
                 placeholder="กรอกรหัสผ่าน"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -156,17 +178,25 @@ export default function Login({ onLogin }) {
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
+            {isRegistering && <>
+              <label htmlFor="confirm-password">ยืนยันรหัสผ่าน</label>
+              <div className="input-wrap"><LockKeyhole size={18} /><input id="confirm-password" type="password" autoComplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง" value={form.confirmPassword} onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })} minLength={8} required /></div>
+            </>}
             {error && <div className="alert-error">{error}</div>}
+            {success && <div className="alert-success">{success}</div>}
             <button className="button button-primary login-submit" type="submit" disabled={busy}>
               {busy ? (
                 'กำลังเข้าสู่ระบบ…'
               ) : (
                 <>
-                  เข้าสู่ระบบ <ArrowRight size={17} />
+                  {isRegistering ? 'ส่งคำขอสมัคร' : 'เข้าสู่ระบบ'} <ArrowRight size={17} />
                 </>
               )}
             </button>
           </form>
+          <button type="button" className="login-mode-toggle" onClick={() => { setIsRegistering(!isRegistering); setError(''); setSuccess(''); }}>
+            {isRegistering ? 'มีบัญชีแล้ว? เข้าสู่ระบบ' : 'ยังไม่มีบัญชี? สมัครผู้ฝึกงาน'}
+          </button>
           <div className="login-divider">
             <span />
             <span>สิทธิ์การเข้าถึง</span>
@@ -184,7 +214,7 @@ export default function Login({ onLogin }) {
           </div>
           <div className="admin-note">
             <LockKeyhole size={15} />
-            <span>การสร้างบัญชีดำเนินการโดยผู้ดูแลระบบเท่านั้น</span>
+            <span>บัญชีสมัครใหม่ต้องรอผู้ดูแลระบบอนุมัติก่อนใช้งาน</span>
           </div>
         </div>
         <div className="login-bottom">

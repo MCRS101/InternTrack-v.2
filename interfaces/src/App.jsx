@@ -35,6 +35,7 @@ function App() {
   const [toast, setToast] = useState('');
   const [metrics, setMetrics] = useState(null);
   const [users, setUsers] = useState([]);
+  const [registrationRequests, setRegistrationRequests] = useState([]);
   const [entries, setEntries] = useState([]);
   const [plans, setPlans] = useState([]);
   const [month, setMonth] = useState(new Date());
@@ -61,8 +62,12 @@ function App() {
       setEntries(entryData.entries);
       setPlans(planData.plans);
       if (auth.user.role === 'admin') {
-        const result = await api('/users', { token: auth.token });
+        const [result, registrations] = await Promise.all([
+          api('/users', { token: auth.token }),
+          api('/users/registrations', { token: auth.token }),
+        ]);
         setUsers(result.users);
+        setRegistrationRequests(registrations.requests);
       }
     } catch (err) {
       setError(err.message);
@@ -144,7 +149,15 @@ function App() {
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const firstDay = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
   if (busy) return <LoadingScreen />;
-  if (!auth || !user) return <Login onLogin={login} />;
+  if (!auth || !user)
+    return (
+      <Login
+        onLogin={login}
+        onRegister={(details) =>
+          api('/auth/register', { method: 'POST', body: JSON.stringify(details) })
+        }
+      />
+    );
   const sectionTitle =
     page === 'overview'
       ? 'ภาพรวม'
@@ -281,6 +294,7 @@ function App() {
         {page === 'users' && isAdmin && (
           <UserManagement
             users={users}
+            registrationRequests={registrationRequests}
             currentUser={user}
             token={token}
             onReload={reload}

@@ -1,6 +1,14 @@
 import { authService } from '../services/auth.service.js';
 import { cleanText } from '../utils/text.js';
+import { registrationService } from '../services/registration.service.js';
 export const authController = {
+  register(req, res, next) {
+    try {
+      res.status(201).json(registrationService.submit(req.body || {}));
+    } catch (error) {
+      next(error);
+    }
+  },
   login(req, res, next) {
     try {
       res.json(

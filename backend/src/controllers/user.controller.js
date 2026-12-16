@@ -1,5 +1,23 @@
 import { userService } from '../services/user.service.js';
+import { registrationService } from '../services/registration.service.js';
 export const userController = {
+  listRegistrationRequests(_req, res) {
+    res.json({ requests: registrationService.list() });
+  },
+  approveRegistration(req, res, next) {
+    try {
+      res.json({ user: registrationService.approve(Number(req.params.id)) });
+    } catch (error) {
+      next(error);
+    }
+  },
+  rejectRegistration(req, res, next) {
+    try {
+      res.json(registrationService.reject(Number(req.params.id)));
+    } catch (error) {
+      next(error);
+    }
+  },
   listForExport(_req, res) {
     res.json({ users: userService.listForExport() });
   },

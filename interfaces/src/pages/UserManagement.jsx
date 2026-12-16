@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Search, Trash2 } from 'lucide-react';
+import { Check, Clock3, Search, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { formatThaiDate, initials } from '../lib/formatters.js';
 import { EmptyState } from '../components/EntryTable.jsx';
 
 export default function UserManagement({
   users,
+  registrationRequests = [],
   currentUser,
   token,
   onReload,
@@ -17,6 +18,25 @@ export default function UserManagement({
 }) {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [requestBusy, setRequestBusy] = useState(null);
+  const [requestError, setRequestError] = useState('');
+  const decideRegistration = async (request, approve) => {
+    if (!approve && !window.confirm(`ปฏิเสธคำขอสมัครของ ${request.name} ใช่หรือไม่?`)) return;
+    setRequestBusy(request.id);
+    setRequestError('');
+    try {
+      await api(approve ? `/users/registrations/${request.id}/approve` : `/users/registrations/${request.id}`, {
+        token,
+        method: approve ? 'POST' : 'DELETE',
+      });
+      await onReload();
+      onNotice(approve ? `อนุมัติบัญชีของ ${request.name} แล้ว` : `ปฏิเสธคำขอของ ${request.name} แล้ว`);
+    } catch (reason) {
+      setRequestError(reason.message);
+    } finally {
+      setRequestBusy(null);
+    }
+  };
   const filtered = useMemo(
     () =>
       users.filter(
@@ -29,7 +49,45 @@ export default function UserManagement({
     [users, search, roleFilter],
   );
   return (
-    <section className="panel users-panel">
+    <>
+      {registrationRequests.length > 0 && (
+        <section className="panel registration-panel">
+          <div className="registration-requests">
+            <div className="registration-requests-heading">
+              <h3><Clock3 size={16} /> คำขอสมัครที่รออนุมัติ <span className="total-count">{registrationRequests.length}</span></h3>
+              <p>อนุมัติแล้วจึงจะสร้างบัญชีและให้เข้าสู่ระบบได้</p>
+            </div>
+            {requestError && <div className="page-error">{requestError}</div>}
+            <div className="registration-request-list">
+              {registrationRequests.map((request) => (
+                <article className="registration-request" key={request.id}>
+                  <div className="registration-request-field registration-request-name">
+                    <small>ชื่อผู้สมัคร</small><strong>{request.name}</strong>
+                  </div>
+                  <div className="registration-request-field">
+                    <small>ชื่อบัญชี</small><strong>@{request.username}</strong>
+                  </div>
+                  <div className="registration-request-field">
+                    <small>ปีการศึกษา</small><strong>{request.academic_year || 'ไม่ระบุ'}</strong>
+                  </div>
+                  <div className="registration-request-field">
+                    <small>แผนก / สถานที่ฝึก</small><strong>{request.department || 'ไม่ระบุ'}</strong>
+                  </div>
+                  <div className="registration-request-actions">
+                    <button className="button button-approve" disabled={requestBusy === request.id} onClick={() => decideRegistration(request, true)}>
+                      <Check size={14} /> อนุมัติ
+                    </button>
+                    <button className="button button-delete-plan" disabled={requestBusy === request.id} onClick={() => decideRegistration(request, false)}>
+                      <X size={14} /> ปฏิเสธ
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+      <section className="panel users-panel">
       <div className="user-toolbar">
         <div>
           <h2>
@@ -170,6 +228,7 @@ export default function UserManagement({
           <span className="footer-status-dot" /> อัปเดตข้อมูลแล้ว
         </div>
       </div>
-    </section>
+      </section>
+    </>
   );
 }
