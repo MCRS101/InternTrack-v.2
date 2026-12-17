@@ -80,7 +80,16 @@ if (env.autoMigrate) {
       .all()
       .map((table) => table.name),
   );
-  const required = ['users', 'time_entries', 'sessions', 'system_settings', 'work_plans'];
+  const required = [
+    'users',
+    'time_entries',
+    'sessions',
+    'system_settings',
+    'work_plans',
+    'work_plan_attachments',
+    'registration_requests',
+    'class_schedules',
+  ];
   const missing = required.filter((table) => !existing.has(table));
   if (missing.length)
     throw new Error(

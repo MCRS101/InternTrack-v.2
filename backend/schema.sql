@@ -56,6 +56,31 @@ CREATE TABLE IF NOT EXISTS work_plans (
 );
 CREATE INDEX IF NOT EXISTS idx_work_plans_user_dates ON work_plans(user_id, start_date, end_date);
 
+CREATE TABLE IF NOT EXISTS work_plan_attachments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plan_id INTEGER NOT NULL REFERENCES work_plans(id) ON DELETE CASCADE,
+  file_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  file_size INTEGER NOT NULL,
+  file_data BLOB NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_work_plan_attachments_plan ON work_plan_attachments(plan_id);
+
+CREATE TABLE IF NOT EXISTS class_schedules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  weekday INTEGER NOT NULL CHECK(weekday BETWEEN 0 AND 6),
+  course_name TEXT NOT NULL,
+  start_time TEXT NOT NULL,
+  end_time TEXT NOT NULL,
+  location TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_class_schedules_user_day ON class_schedules(user_id,weekday,start_time);
+
 CREATE TABLE IF NOT EXISTS system_settings (
   id INTEGER PRIMARY KEY CHECK(id = 1),
   attendance_enabled INTEGER NOT NULL DEFAULT 1 CHECK(attendance_enabled IN (0, 1)),

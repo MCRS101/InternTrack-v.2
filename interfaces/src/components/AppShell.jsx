@@ -13,6 +13,7 @@ import {
   UsersRound,
   X,
   Clock3,
+  CalendarDays,
   Settings,
   BadgeCheck,
 } from 'lucide-react';
@@ -60,6 +61,8 @@ export function AppShell({
       ? 'ภาพรวม'
       : page === 'attendance'
         ? 'บันทึกเวลา'
+        : page === 'schedule'
+          ? 'ตารางเรียน'
         : page === 'profile'
           ? 'โปรไฟล์ของฉัน'
           : page === 'users'
@@ -108,6 +111,14 @@ export function AppShell({
             icon={<Clock3 size={18} />}
             label="บันทึกเวลา"
             page="attendance"
+            current={page}
+            onPage={onPage}
+            onMenu={onMenu}
+          />
+          <NavItem
+            icon={<CalendarDays size={18} />}
+            label="ตารางเรียน"
+            page="schedule"
             current={page}
             onPage={onPage}
             onMenu={onMenu}

@@ -1,7 +1,8 @@
 import { CalendarDays, Clock3, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import Modal from './Modal.jsx';
+import PlanAttachment from './PlanAttachment.jsx';
 import { formatThaiDate } from '../lib/formatters.js';
-import { api } from '../lib/api.js';
+import { api, downloadPlanAttachment } from '../lib/api.js';
 import { useState } from 'react';
 
 export default function PlanDayModal({ date, plans, isAdmin, token, onAdd, onEdit, onDeleted, onClose }) {
@@ -62,6 +63,19 @@ export default function PlanDayModal({ date, plans, isAdmin, token, onAdd, onEdi
                   <p>
                     <FileText size={14} /> {plan.description}
                   </p>
+                )}
+                {plan.attachments?.length > 0 && (
+                  <div className="plan-day-attachments">
+                    {plan.attachments.map((attachment) => (
+                      <PlanAttachment
+                        key={attachment.id}
+                        token={token}
+                        planId={plan.id}
+                        attachment={attachment}
+                        onError={setError}
+                      />
+                    ))}
+                  </div>
                 )}
               </div>
               {!isAdmin && (

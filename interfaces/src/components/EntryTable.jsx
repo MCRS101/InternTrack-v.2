@@ -16,6 +16,7 @@ export function EntryTable({
   admin,
   onApprove,
   onReject,
+  onViewActivities,
   editedTimes = {},
   onTimeChange,
 }) {
@@ -47,7 +48,22 @@ export function EntryTable({
             cutoff.setDate(cutoff.getDate() - 3);
             const eligible = new Date(`${entry.work_date}T12:00:00`) >= cutoff;
             return (
-              <tr key={entry.id}>
+              <tr
+                key={entry.id}
+                className={onViewActivities ? 'approval-row-clickable' : undefined}
+                tabIndex={onViewActivities ? 0 : undefined}
+                aria-label={onViewActivities ? `ดูกิจกรรมของ ${entry.user_name} วันที่ ${entry.work_date}` : undefined}
+                onClick={(event) => {
+                  if (!onViewActivities || event.target.closest('button,input,a,select,textarea')) return;
+                  onViewActivities(entry);
+                }}
+                onKeyDown={(event) => {
+                  if (onViewActivities && event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                    onViewActivities(entry);
+                  }
+                }}
+              >
                 {admin && (
                   <td>
                     <div className="table-person">

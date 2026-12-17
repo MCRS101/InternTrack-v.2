@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { BadgeCheck, RefreshCw } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { EntryTable } from '../components/EntryTable.jsx';
+import ApprovalActivityModal from '../components/ApprovalActivityModal.jsx';
 
 export default function ApprovalQueue({ token, onNotice }) {
   const [entries, setEntries] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [editedTimes, setEditedTimes] = useState({});
+  const [activityEntry, setActivityEntry] = useState(null);
   const refresh = useCallback(async () => {
     setError('');
     try {
@@ -76,6 +78,7 @@ export default function ApprovalQueue({ token, onNotice }) {
       <EntryTable
         entries={entries}
         admin
+        onViewActivities={setActivityEntry}
         onApprove={(entry) => decide(entry, 'approve')}
         onReject={(entry) => {
           const confirmed = window.confirm(
@@ -96,6 +99,13 @@ export default function ApprovalQueue({ token, onNotice }) {
         }
       />
       <div className="settings-footnote">นับชั่วโมงสะสมเฉพาะรายการที่ admin อนุมัติแล้ว</div>
+      {activityEntry && (
+        <ApprovalActivityModal
+          entry={activityEntry}
+          token={token}
+          onClose={() => setActivityEntry(null)}
+        />
+      )}
     </section>
   );
 }

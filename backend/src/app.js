@@ -6,6 +6,7 @@ import { entryRouter } from './routes/entry.routes.js';
 import { userRouter } from './routes/user.routes.js';
 import { settingsRouter } from './routes/settings.routes.js';
 import { workPlanRouter } from './routes/work-plan.routes.js';
+import { classScheduleRouter } from './routes/class-schedule.routes.js';
 import { errorHandler } from './middleware/error-handler.js';
 
 export function createApp() {
@@ -16,7 +17,7 @@ export function createApp() {
       'Access-Control-Allow-Origin',
       process.env.CORS_ORIGIN || 'http://localhost:5173',
     );
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-File-Name, X-File-Type');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
@@ -37,6 +38,7 @@ export function createApp() {
   app.use('/api/settings', settingsRouter);
   app.use('/api/entries', entryRouter);
   app.use('/api/plans', workPlanRouter);
+  app.use('/api/schedules', classScheduleRouter);
   app.use((_req, res) => res.status(404).json({ error: 'ไม่พบ API ที่เรียกใช้งาน' }));
   app.use(errorHandler);
   return app;

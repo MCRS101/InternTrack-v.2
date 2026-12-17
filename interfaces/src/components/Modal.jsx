@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 
-export default function Modal({ title, description, onClose, children, wide = false }) {
+export default function Modal({ title, description, onClose, children, wide = false, extraWide = false }) {
   useEffect(() => {
     const handleKey = (event) => {
       if (event.key === 'Escape') onClose();
@@ -15,7 +15,7 @@ export default function Modal({ title, description, onClose, children, wide = fa
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
-        className={`modal ${wide ? 'modal-wide' : ''}`}
+        className={`modal ${wide ? 'modal-wide' : ''} ${extraWide ? 'modal-extra-wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"

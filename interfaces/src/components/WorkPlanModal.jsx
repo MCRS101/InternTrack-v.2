@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { CalendarPlus, Check, Trash2 } from 'lucide-react';
-import { api } from '../lib/api.js';
+import { CalendarPlus, Check, Download, Paperclip, Trash2, X } from 'lucide-react';
+import { api, downloadPlanAttachment } from '../lib/api.js';
 import Modal from './Modal.jsx';
 
 const activities = [
@@ -37,6 +37,10 @@ const inferWorkPeriod = (plan) =>
   )?.[0] || 'all_day';
 
 export default function WorkPlanModal({ token, plan, initialDate, onClose, onSaved, onDeleted }) {
+  const [activePlan, setActivePlan] = useState(plan);
+  const [files, setFiles] = useState([]);
+  const [attachments, setAttachments] = useState(plan?.attachments || []);
+  const [attachmentBusy, setAttachmentBusy] = useState(null);
   const [form, setForm] = useState({
     activity_type: plan?.activity_type || 'documents',
     title: plan?.title || (plan ? '' : activities[0][1]),
@@ -57,11 +61,29 @@ export default function WorkPlanModal({ token, plan, initialDate, onClose, onSav
     setBusy(true);
     setError('');
     try {
-      await api(plan ? `/plans/${plan.id}` : '/plans', {
+      const saved = await api(activePlan ? `/plans/${activePlan.id}` : '/plans', {
         token,
-        method: plan ? 'PATCH' : 'POST',
+        method: activePlan ? 'PATCH' : 'POST',
         body: JSON.stringify(form),
       });
+      setActivePlan(saved.plan);
+      if (saved.plan.attachments) setAttachments(saved.plan.attachments);
+      for (const file of files) {
+        const response = await fetch(`/api/plans/${saved.plan.id}/attachments`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/octet-stream',
+            'X-File-Name': encodeURIComponent(file.name),
+            'X-File-Type': file.type,
+          },
+          body: file,
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || `แนบไฟล์ ${file.name} ไม่สำเร็จ`);
+        setAttachments((current) => [...current, result.attachment]);
+        setFiles((current) => current.filter((queued) => queued !== file));
+      }
       await onSaved();
     } catch (reason) {
       setError(reason.message);
@@ -70,11 +92,11 @@ export default function WorkPlanModal({ token, plan, initialDate, onClose, onSav
     }
   };
   const remove = async () => {
-    if (!window.confirm(`ลบแผนงาน “${plan.title}” ใช่หรือไม่?`)) return;
+    if (!window.confirm(`ลบแผนงาน “${activePlan.title}” ใช่หรือไม่?`)) return;
     setBusy(true);
     setError('');
     try {
-      await api(`/plans/${plan.id}`, { token, method: 'DELETE' });
+      await api(`/plans/${activePlan.id}`, { token, method: 'DELETE' });
       await onDeleted();
     } catch (reason) {
       setError(reason.message);
@@ -82,10 +104,36 @@ export default function WorkPlanModal({ token, plan, initialDate, onClose, onSav
       setBusy(false);
     }
   };
+  const removeAttachment = async (attachment) => {
+    setAttachmentBusy(attachment.id);
+    setError('');
+    try {
+      await api(`/plans/${activePlan.id}/attachments/${attachment.id}`, { token, method: 'DELETE' });
+      setAttachments((current) => current.filter((item) => item.id !== attachment.id));
+    } catch (reason) {
+      setError(reason.message);
+    } finally {
+      setAttachmentBusy(null);
+    }
+  };
+  const chooseFiles = (selected) => {
+    const additions = Array.from(selected || []);
+    if (attachments.length + files.length + additions.length > 5) {
+      setError('แนบไฟล์ได้ไม่เกิน 5 ไฟล์ต่อแผนงาน');
+      return;
+    }
+    const oversized = additions.find((file) => file.size > 8 * 1024 * 1024);
+    if (oversized) {
+      setError(`ไฟล์ ${oversized.name} มีขนาดเกิน 8 MB`);
+      return;
+    }
+    setError('');
+    setFiles((current) => [...current, ...additions]);
+  };
 
   return (
     <Modal
-      title={plan ? 'แก้ไขแผนงาน' : 'เพิ่มแผนงานในปฏิทิน'}
+      title={activePlan ? 'แก้ไขแผนงาน' : 'เพิ่มแผนงานในปฏิทิน'}
       description="กำหนดแผนงานจะแสดงบนปฏิทินของคุณ"
       onClose={onClose}
       wide
@@ -118,6 +166,41 @@ export default function WorkPlanModal({ token, plan, initialDate, onClose, onSav
               <i className={`plan-color-swatch plan-color-swatch-${form.color}`} />
               สีปฏิทิน: {colorLabels[form.color] || colorLabels.sage}
             </small>
+          </div>
+          <div className="field field-full">
+            <label htmlFor="plan-attachments">แนบไฟล์หรือรูปภาพ <span className="optional">(ไม่บังคับ)</span></label>
+            <input
+              id="plan-attachments"
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,.doc,.docx,.xls,.xlsx"
+              onChange={(event) => {
+                chooseFiles(event.target.files);
+                event.target.value = '';
+              }}
+              disabled={attachments.length + files.length >= 5}
+            />
+            <small>แนบได้สูงสุด 5 ไฟล์ ไฟล์ละไม่เกิน 8 MB รองรับรูปภาพ, PDF, Word, Excel และ TXT</small>
+            {(attachments.length > 0 || files.length > 0) && (
+              <div className="plan-attachment-list">
+                {attachments.map((attachment) => (
+                  <div className="plan-attachment" key={attachment.id}>
+                    <Paperclip size={14} /><span title={attachment.file_name}>{attachment.file_name}</span>
+                    <button type="button" className="icon-button" aria-label={`ดาวน์โหลด ${attachment.file_name}`} onClick={async () => {
+                      try { await downloadPlanAttachment(token, activePlan.id, attachment); }
+                      catch (reason) { setError(reason.message); }
+                    }}><Download size={14} /></button>
+                    <button type="button" className="icon-button" aria-label={`ลบไฟล์ ${attachment.file_name}`} onClick={() => removeAttachment(attachment)} disabled={attachmentBusy === attachment.id}><X size={14} /></button>
+                  </div>
+                ))}
+                {files.map((file, index) => (
+                  <div className="plan-attachment plan-attachment-pending" key={`${file.name}-${index}`}>
+                    <Paperclip size={14} /><span title={file.name}>{file.name}</span>
+                    <button type="button" className="icon-button" aria-label={`เอา ${file.name} ออก`} onClick={() => setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}><X size={14} /></button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           {form.activity_type === 'other' && (
             <div className="field field-full">
@@ -211,7 +294,7 @@ export default function WorkPlanModal({ token, plan, initialDate, onClose, onSav
         </div>
         {error && <div className="alert-error">{error}</div>}
         <div className="modal-actions plan-modal-actions">
-          {plan && (
+          {activePlan && (
             <button
               type="button"
               className="button button-delete-plan"
@@ -226,8 +309,8 @@ export default function WorkPlanModal({ token, plan, initialDate, onClose, onSav
             ยกเลิก
           </button>
           <button className="button button-primary" disabled={busy} type="submit">
-            {plan ? <Check size={16} /> : <CalendarPlus size={16} />}
-            {busy ? 'กำลังบันทึก…' : plan ? 'บันทึกการแก้ไข' : 'เพิ่มแผนงาน'}
+            {activePlan ? <Check size={16} /> : <CalendarPlus size={16} />}
+            {busy ? 'กำลังบันทึก…' : activePlan ? 'บันทึกการแก้ไข' : 'เพิ่มแผนงาน'}
           </button>
         </div>
       </form>

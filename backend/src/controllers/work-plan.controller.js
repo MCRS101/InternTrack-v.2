@@ -29,4 +29,51 @@ export const workPlanController = {
       next(error);
     }
   },
+  addAttachment(req, res, next) {
+    try {
+      let fileName = req.get('x-file-name') || '';
+      try { fileName = decodeURIComponent(fileName); } catch {}
+      res.status(201).json({
+        attachment: workPlanService.addAttachment(req.user, Number(req.params.id), {
+          fileName,
+          mimeType: req.get('x-file-type'),
+          fileData: req.body,
+        }),
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+  getAttachment(req, res, next) {
+    try {
+      const attachment = workPlanService.getAttachment(
+        req.user,
+        Number(req.params.id),
+        Number(req.params.attachmentId),
+      );
+      const safeName = encodeURIComponent(attachment.file_name).replace(/['()*!]/g, (char) =>
+        `%${char.charCodeAt(0).toString(16)}`,
+      );
+      res.setHeader('Content-Type', attachment.mime_type);
+      res.setHeader('Content-Length', attachment.file_size);
+      res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${safeName}`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.send(attachment.file_data);
+    } catch (error) {
+      next(error);
+    }
+  },
+  deleteAttachment(req, res, next) {
+    try {
+      res.json(
+        workPlanService.deleteAttachment(
+          req.user,
+          Number(req.params.id),
+          Number(req.params.attachmentId),
+        ),
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
 };

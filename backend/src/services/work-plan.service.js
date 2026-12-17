@@ -73,4 +73,42 @@ export const workPlanService = {
     if (!workPlanRepository.delete(id, user.id)) throw new HttpError(404, 'ไม่พบแผนงานนี้');
     return { ok: true };
   },
+  addAttachment(user, id, input) {
+    assertUser(user);
+    const plan = workPlanRepository.find(id, user.id);
+    if (!plan) throw new HttpError(404, 'ไม่พบแผนงานนี้');
+    const fileData = Buffer.isBuffer(input.fileData) ? input.fileData : Buffer.alloc(0);
+    const mimeType = String(input.mimeType || '').toLowerCase();
+    const allowedTypes = new Set([
+      'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'text/plain',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ]);
+    if (!fileData.length) throw new HttpError(400, 'ไฟล์ว่างหรืออ่านไฟล์ไม่สำเร็จ');
+    if (fileData.length > 8 * 1024 * 1024) throw new HttpError(413, 'ไฟล์ต้องมีขนาดไม่เกิน 8 MB');
+    if (!allowedTypes.has(mimeType)) throw new HttpError(400, 'รองรับรูปภาพ, PDF, Word, Excel และไฟล์ข้อความเท่านั้น');
+    if (workPlanRepository.listAttachmentMetadata(id).length >= 5)
+      throw new HttpError(400, 'แนบไฟล์ได้ไม่เกิน 5 ไฟล์ต่อแผนงาน');
+    const fileName = cleanText(input.fileName, 160).replace(/[\\/:*?"<>|]/g, '_');
+    if (!fileName) throw new HttpError(400, 'ชื่อไฟล์ไม่ถูกต้อง');
+    return workPlanRepository.addAttachment(id, { fileName, mimeType, fileData });
+  },
+  getAttachment(user, planId, attachmentId) {
+    const plan = user.role === 'admin'
+      ? workPlanRepository.findAny(planId)
+      : workPlanRepository.find(planId, user.id);
+    if (!plan) throw new HttpError(404, 'ไม่พบแผนงานนี้');
+    const attachment = workPlanRepository.findAttachment(attachmentId, planId);
+    if (!attachment) throw new HttpError(404, 'ไม่พบไฟล์แนบนี้');
+    return attachment;
+  },
+  deleteAttachment(user, planId, attachmentId) {
+    assertUser(user);
+    if (!workPlanRepository.find(planId, user.id)) throw new HttpError(404, 'ไม่พบแผนงานนี้');
+    if (!workPlanRepository.deleteAttachment(attachmentId, planId))
+      throw new HttpError(404, 'ไม่พบไฟล์แนบนี้');
+    return { ok: true };
+  },
 };

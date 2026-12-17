@@ -18,6 +18,7 @@ import ApprovalQueue from './pages/ApprovalQueue.jsx';
 import AttendanceSettings from './pages/AttendanceSettings.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import ExportPage from './pages/ExportPage.jsx';
+import ClassSchedulePage from './pages/ClassSchedulePage.jsx';
 import WorkPlanModal from './components/WorkPlanModal.jsx';
 import PlanDayModal from './components/PlanDayModal.jsx';
 
@@ -163,6 +164,8 @@ function App() {
       ? 'ภาพรวม'
       : page === 'attendance'
         ? 'บันทึกเวลา'
+        : page === 'schedule'
+          ? 'ตารางเรียน'
         : page === 'profile'
           ? 'โปรไฟล์ของฉัน'
           : page === 'export'
@@ -199,6 +202,8 @@ function App() {
                   ? 'เพิ่มและจัดการบัญชีผู้ใช้งานในระบบ'
                   : page === 'attendance'
                     ? 'บันทึกและติดตามชั่วโมงการฝึกงาน'
+                    : page === 'schedule'
+                      ? isAdmin ? 'ดูตารางเรียนประจำสัปดาห์ของผู้ฝึกงาน' : 'จัดการตารางเรียนประจำสัปดาห์ของคุณ'
                     : page === 'reports'
                       ? 'ตรวจสอบและสรุปเวลาฝึกงานของทุกคน'
                       : page === 'approvals'
@@ -316,6 +321,9 @@ function App() {
             }}
             onNotice={setToast}
           />
+        )}
+        {page === 'schedule' && (
+          <ClassSchedulePage token={token} isAdmin={isAdmin} users={users} onNotice={setToast} />
         )}
         {page === 'profile' && (
           <ProfilePage
